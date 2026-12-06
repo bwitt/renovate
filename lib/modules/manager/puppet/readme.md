@@ -74,6 +74,17 @@ mod 'example/samba',
     :ref => 'stable_version'
 ```
 
+Module options can use either the `:git => '...'` or the `git: '...'` hash syntax.
+
+Renovate also updates a `commit` or `ref` that is a full commit SHA, if a comment after it names the version the SHA points at.
+Renovate updates both the SHA and the version in the comment:
+
+```ruby title="Git-based forge, commit based"
+mod 'example/samba',
+    git: 'https://github.com/example/puppet-samba',
+    commit: '0123456789abcdef0123456789abcdef01234567' # v1.2.0
+```
+
 ### Supported `metadata.json` formats
 
 Renovate reads the `dependencies` array of a Puppet module's `metadata.json`:

@@ -4,6 +4,8 @@ import type { PuppetfileModule } from './types.ts';
 
 const forgeRegex = regEx(/^forge\s+['"](?<forge>[^'"]+)['"]/);
 const commentRegex = regEx(/#.*$/);
+const shaRegex = regEx(/^[0-9a-f]{40}$/);
+const followedByCommentRegex = regEx(/^\s*,?\s*#/);
 
 /**
  * For us a Puppetfile is build up of forges that have Modules.
@@ -80,6 +82,20 @@ export function parsePuppetfile(content: string): Puppetfile {
         currentPuppetfileModule.tags =
           currentPuppetfileModule.tags ?? new Map();
         currentPuppetfileModule.tags.set(key, value);
+
+        // keep the trailing comment of a SHA, it may name the version
+        const valueEnd = moduleValue.index + moduleValue[0].length;
+        if (
+          shaRegex.test(value) &&
+          followedByCommentRegex.test(rawLine.slice(valueEnd))
+        ) {
+          currentPuppetfileModule.shaSources =
+            currentPuppetfileModule.shaSources ?? new Map();
+          currentPuppetfileModule.shaSources.set(
+            key,
+            rawLine.slice(valueEnd - value.length - 2),
+          );
+        }
       } else {
         fillPuppetfileModule(currentPuppetfileModule, value);
       }

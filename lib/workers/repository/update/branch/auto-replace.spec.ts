@@ -9,6 +9,7 @@ import { extractPackageFile as extractGithubActionsPackageFile } from '../../../
 import { extractPackageFile } from '../../../../modules/manager/html/index.ts';
 import { extractPackageFile as extractMisePackageFile } from '../../../../modules/manager/mise/index.ts';
 import { extractPackageFile as extractPep621PackageFile } from '../../../../modules/manager/pep621/index.ts';
+import { extractPackageFile as extractPuppetPackageFile } from '../../../../modules/manager/puppet/index.ts';
 import { extractPackageFile as extractRenovateConfigPackageFile } from '../../../../modules/manager/renovate-config/index.ts';
 import { api as rubyVersioning } from '../../../../modules/versioning/ruby/index.ts';
 import type { BranchUpgradeConfig } from '../../../types.ts';
@@ -2063,6 +2064,40 @@ describe('workers/repository/update/branch/auto-replace', () => {
         );
       },
     );
+
+    it('puppet: updates a commit SHA pin and the version in its comment', async () => {
+      const content = codeBlock`
+        mod 'puppet-kmod',
+            git: 'https://github.com/voxpupuli/puppet-kmod',
+            commit: '1eea33a141fcad3fdfc423247e6101463fb7bbb6' # v5.0.0
+        mod 'puppetlabs-apt',
+            git: 'https://github.com/puppetlabs/puppetlabs-apt',
+            commit: '705279982cd1680b2253c5a6469a75170b60ce8a' # v11.4.0, see ITCPE-80
+      `;
+      const dep = extractPuppetPackageFile(content, 'Puppetfile')!.deps[1];
+      upgrade = {
+        ...upgrade,
+        depName: dep.depName,
+        currentValue: dep.currentValue!,
+        currentDigest: dep.currentDigest,
+        replaceString: dep.replaceString,
+        autoReplaceStringTemplate: dep.autoReplaceStringTemplate,
+        manager: 'puppet',
+        packageFile: 'Puppetfile',
+        depIndex: 1,
+        newValue: 'v11.5.0',
+        newDigest: '95d20b7374eec59fb5de7bb9e1d2b4b4bb1e6b6f',
+      };
+      const res = await doAutoReplace(upgrade, content, reuseExistingBranch);
+      expect(res).toBe(codeBlock`
+        mod 'puppet-kmod',
+            git: 'https://github.com/voxpupuli/puppet-kmod',
+            commit: '1eea33a141fcad3fdfc423247e6101463fb7bbb6' # v5.0.0
+        mod 'puppetlabs-apt',
+            git: 'https://github.com/puppetlabs/puppetlabs-apt',
+            commit: '95d20b7374eec59fb5de7bb9e1d2b4b4bb1e6b6f' # v11.5.0, see ITCPE-80
+      `);
+    });
 
     it('github-actions: updates one of several tools in a single input', async () => {
       const githubAction = codeBlock`

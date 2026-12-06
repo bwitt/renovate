@@ -253,5 +253,49 @@ describe('modules/manager/puppet/puppetfile-parser', () => {
         },
       ]);
     });
+
+    it('keeps the source text of SHA values followed by a comment', () => {
+      const puppetfile = parsePuppetfile(
+        [
+          "mod 'systemd', git: 'https://github.com/voxpupuli/puppet-systemd', commit: '999b265735d047ea691819533d64026f20cda31d' # v9.2.0",
+          "mod 'chrony',",
+          "  git: 'https://github.com/voxpupuli/puppet-chrony',",
+          "  commit: '579bf9307d829c4ef1ecb95c57deb31ccc464189'",
+          "mod 'sudo',",
+          "  git: 'https://github.com/saz/puppet-sudo', # comment",
+          "  ref: '02ef57320f1c2611adf3b55f42158ad58680f6c0', # v9.0.2",
+        ].join(EOL),
+      );
+
+      expect(puppetfile.getModulesOfForge(undefined)).toEqual([
+        {
+          name: 'systemd',
+          tags: new Map([
+            ['git', 'https://github.com/voxpupuli/puppet-systemd'],
+            ['commit', '999b265735d047ea691819533d64026f20cda31d'],
+          ]),
+          shaSources: new Map([
+            ['commit', "'999b265735d047ea691819533d64026f20cda31d' # v9.2.0"],
+          ]),
+        },
+        {
+          name: 'chrony',
+          tags: new Map([
+            ['git', 'https://github.com/voxpupuli/puppet-chrony'],
+            ['commit', '579bf9307d829c4ef1ecb95c57deb31ccc464189'],
+          ]),
+        },
+        {
+          name: 'sudo',
+          tags: new Map([
+            ['git', 'https://github.com/saz/puppet-sudo'],
+            ['ref', '02ef57320f1c2611adf3b55f42158ad58680f6c0'],
+          ]),
+          shaSources: new Map([
+            ['ref', "'02ef57320f1c2611adf3b55f42158ad58680f6c0', # v9.0.2"],
+          ]),
+        },
+      ]);
+    });
   });
 });

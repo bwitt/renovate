@@ -260,5 +260,86 @@ describe('modules/manager/puppet/extract', () => {
         ],
       });
     });
+
+    it('extracts commit and ref SHA pins with a version comment', () => {
+      const res = extractPackageFile(
+        [
+          "mod 'puppet-systemd',",
+          "    git: 'https://github.com/voxpupuli/puppet-systemd',",
+          "    commit: '999b265735d047ea691819533d64026f20cda31d' # v9.2.0",
+          'mod "puppetlabs-cron_core",',
+          '  :git => "https://gitlab.com/puppetlabs/puppetlabs-cron_core.git",',
+          '  :ref => "19eb78319c9ea3389b3601fef69faafcc250ab43" #  1.3.0, vendored',
+        ].join(EOL),
+      );
+
+      expect(res).toEqual({
+        deps: [
+          {
+            datasource: GithubTagsDatasource.id,
+            depName: 'puppet-systemd',
+            packageName: 'voxpupuli/puppet-systemd',
+            sourceUrl: 'https://github.com/voxpupuli/puppet-systemd',
+            gitRef: true,
+            currentValue: 'v9.2.0',
+            currentDigest: '999b265735d047ea691819533d64026f20cda31d',
+            replaceString:
+              "'999b265735d047ea691819533d64026f20cda31d' # v9.2.0",
+            autoReplaceStringTemplate:
+              "'{{#if newDigest}}{{newDigest}}{{else}}{{currentDigest}}{{/if}}' # {{#if newValue}}{{newValue}}{{else}}{{currentValue}}{{/if}}",
+          },
+          {
+            datasource: GitTagsDatasource.id,
+            depName: 'puppetlabs-cron_core',
+            packageName:
+              'https://gitlab.com/puppetlabs/puppetlabs-cron_core.git',
+            sourceUrl: 'https://gitlab.com/puppetlabs/puppetlabs-cron_core.git',
+            gitRef: true,
+            currentValue: '1.3.0',
+            currentDigest: '19eb78319c9ea3389b3601fef69faafcc250ab43',
+            replaceString:
+              '"19eb78319c9ea3389b3601fef69faafcc250ab43" #  1.3.0',
+            autoReplaceStringTemplate:
+              '"{{#if newDigest}}{{newDigest}}{{else}}{{currentDigest}}{{/if}}" #  {{#if newValue}}{{newValue}}{{else}}{{currentValue}}{{/if}}',
+          },
+        ],
+      });
+    });
+
+    it('skips SHA pins without a version comment', () => {
+      const res = extractPackageFile(
+        [
+          "mod 'chrony',",
+          "  git: 'https://github.com/voxpupuli/puppet-chrony',",
+          "  commit: '579bf9307d829c4ef1ecb95c57deb31ccc464189'",
+          "mod 'cis',",
+          "  git: 'https://github.com/example/cis',",
+          "  commit: '4227d68b8f0333f501f8105c339ab213ba61285a' # fork of upstream",
+          "mod 'ntp',",
+          "  git: 'https://github.com/puppetlabs/puppetlabs-ntp',",
+          "  ref: 'main' # v11.1.0",
+        ].join(EOL),
+      );
+
+      expect(res).toEqual({
+        deps: [
+          {
+            depName: 'chrony',
+            sourceUrl: 'https://github.com/voxpupuli/puppet-chrony',
+            skipReason: 'invalid-version',
+          },
+          {
+            depName: 'cis',
+            sourceUrl: 'https://github.com/example/cis',
+            skipReason: 'invalid-version',
+          },
+          {
+            depName: 'ntp',
+            sourceUrl: 'https://github.com/puppetlabs/puppetlabs-ntp',
+            skipReason: 'invalid-version',
+          },
+        ],
+      });
+    });
   });
 });
