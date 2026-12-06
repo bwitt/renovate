@@ -10,7 +10,11 @@ export const url = 'https://www.puppet.com/docs/index.html';
 export const categories: Category[] = ['iac', 'ruby'];
 
 export const defaultConfig = {
-  managerFilePatterns: ['/(^|/)Puppetfile$/', '/(^|/)metadata\\.json$/'],
+  managerFilePatterns: [
+    '/(^|/)Puppetfile$/',
+    '/(^|/)metadata\\.json$/',
+    '/(^|/)\\.fixtures\\.ya?ml$/',
+  ],
 };
 
 export const supportedDatasources = [

@@ -1,13 +1,13 @@
-Renovate can update Puppetfiles and the `dependencies` of a Puppet module's `metadata.json`.
+Renovate can update Puppetfiles, the `dependencies` of a Puppet module's `metadata.json`, and the test fixtures in `.fixtures.yml`.
 
 ### How it works
 
 Renovate:
 
-1. Searches each repository for any `Puppetfile` and `metadata.json` files
-1. Extracts dependencies from the relevant sections of the `Puppetfile`, or from the `dependencies` array of the `metadata.json`
+1. Searches each repository for any `Puppetfile`, `metadata.json` and `.fixtures.yml` files
+1. Extracts dependencies from the relevant sections of the `Puppetfile`, from the `dependencies` array of the `metadata.json`, or from the `forge_modules` and `repositories` of the `.fixtures.yml`
 1. Resolves the dependency on the default forge: `https://forgeapi.puppetlabs.com`, or on a user-defined forge
-1. Creates a PR that updates the `Puppetfile` or `metadata.json`
+1. Creates a PR that updates the `Puppetfile`, `metadata.json` or `.fixtures.yml`
 
 Finally, if the source repository has a "changelog" file _or_ uses GitHub releases, then Renovate puts the changelogs for each version in its PR.
 
@@ -116,3 +116,41 @@ The module's own top-level `version` field is not updated.
 
 By default (`rangeStrategy=auto`) Renovate _widens_ `metadata.json` ranges, so `>= 9.0.0 < 10.0.0` becomes `>= 9.0.0 < 11.0.0` when a new major version is released.
 Set `rangeStrategy` to `bump`, `replace` or `pin` if you want different behavior.
+
+### Supported `.fixtures.yml` formats
+
+Renovate reads the `forge_modules` and `repositories` of a `.fixtures.yml` or `.fixtures.yaml` file, as used by `puppetlabs_spec_helper`:
+
+```yaml title=".fixtures.yml"
+fixtures:
+  forge_modules:
+    stdlib:
+      repo: puppetlabs/stdlib
+      ref: 9.7.0
+  repositories:
+    concat:
+      repo: https://github.com/puppetlabs/puppetlabs-concat
+      ref: v9.1.0
+    apt:
+      repo: https://github.com/puppetlabs/puppetlabs-apt
+      ref: 705279982cd1680b2253c5a6469a75170b60ce8a # v11.4.0
+```
+
+- `ref` (or `tag`) is the version to update
+- like in a `Puppetfile`, a `ref` that is a full commit SHA is only updated if a comment after it names the version
+- fixtures without a `ref`, pinned to a `branch`, using a non-Git `scm`, or with a `repo` that uses `#{...}` interpolation are skipped
+
+Renovate names a fixture by its key in `.fixtures.yml`, which usually differs from the module name in the `Puppetfile`.
+To update a module in both files in the same PR, name the branch after the repository instead:
+
+```json
+{
+  "packageRules": [
+    {
+      "matchManagers": ["puppet"],
+      "matchDatasources": ["github-tags", "git-tags"],
+      "branchTopic": "{{{packageName}}}-{{{newMajor}}}.x"
+    }
+  ]
+}
+```

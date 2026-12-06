@@ -2099,6 +2099,44 @@ describe('workers/repository/update/branch/auto-replace', () => {
       `);
     });
 
+    it('puppet: updates a commit SHA pin in .fixtures.yml', async () => {
+      const content = codeBlock`
+        fixtures:
+          repositories:
+            kmod:
+              repo: https://github.com/voxpupuli/puppet-kmod
+              ref: 1eea33a141fcad3fdfc423247e6101463fb7bbb6 # v5.0.0
+            apt:
+              repo: https://github.com/puppetlabs/puppetlabs-apt
+              ref: 705279982cd1680b2253c5a6469a75170b60ce8a # v11.4.0
+      `;
+      const dep = extractPuppetPackageFile(content, '.fixtures.yml')!.deps[1];
+      upgrade = {
+        ...upgrade,
+        depName: dep.depName,
+        currentValue: dep.currentValue!,
+        currentDigest: dep.currentDigest,
+        replaceString: dep.replaceString,
+        autoReplaceStringTemplate: dep.autoReplaceStringTemplate,
+        manager: 'puppet',
+        packageFile: '.fixtures.yml',
+        depIndex: 1,
+        newValue: 'v11.5.0',
+        newDigest: '95d20b7374eec59fb5de7bb9e1d2b4b4bb1e6b6f',
+      };
+      const res = await doAutoReplace(upgrade, content, reuseExistingBranch);
+      expect(res).toBe(codeBlock`
+        fixtures:
+          repositories:
+            kmod:
+              repo: https://github.com/voxpupuli/puppet-kmod
+              ref: 1eea33a141fcad3fdfc423247e6101463fb7bbb6 # v5.0.0
+            apt:
+              repo: https://github.com/puppetlabs/puppetlabs-apt
+              ref: 95d20b7374eec59fb5de7bb9e1d2b4b4bb1e6b6f # v11.5.0
+      `);
+    });
+
     it('github-actions: updates one of several tools in a single input', async () => {
       const githubAction = codeBlock`
         jobs:
