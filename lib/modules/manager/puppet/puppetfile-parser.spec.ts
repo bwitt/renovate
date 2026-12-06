@@ -55,6 +55,35 @@ describe('modules/manager/puppet/puppetfile-parser', () => {
       ]);
     });
 
+    it('Puppetfile_github_tag_ruby19_hash_syntax', () => {
+      const puppetfile = parsePuppetfile(
+        [
+          "mod 'apache', git: 'https://github.com/puppetlabs/puppetlabs-apache', tag: '0.9.0'",
+          "mod 'stdlib',",
+          "    git: 'git@github.com:puppetlabs/puppetlabs-stdlib.git',",
+          "    tag: '5.0.0'",
+        ].join(EOL),
+      );
+      const defaultRegistryModules = puppetfile.getModulesOfForge(undefined);
+
+      expect(defaultRegistryModules).toEqual([
+        {
+          name: 'apache',
+          tags: new Map([
+            ['git', 'https://github.com/puppetlabs/puppetlabs-apache'],
+            ['tag', '0.9.0'],
+          ]),
+        },
+        {
+          name: 'stdlib',
+          tags: new Map([
+            ['git', 'git@github.com:puppetlabs/puppetlabs-stdlib.git'],
+            ['tag', '5.0.0'],
+          ]),
+        },
+      ]);
+    });
+
     it('Puppetfile with an invalid module creates PuppetfileModule with skipReason "invalid-config"', () => {
       const puppetFileContent = `mod 'puppetlabs/stdlib', '8.0.0', 'i should trigger a skip reason'`;
       const puppetfile = parsePuppetfile(puppetFileContent);

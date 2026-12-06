@@ -66,13 +66,14 @@ export function parsePuppetfile(content: string): Puppetfile {
       currentPuppetfileModule = {};
     }
 
+    // keys may use the `:key => 'value'` or the `key: 'value'` hash syntax
     const moduleValueRegex = regEx(
-      /(?:\s*:(?<key>\w+)\s+=>\s+)?['"](?<value>[^'"]+)['"]/g,
+      /(?:\s*(?::(?<rocketKey>\w+)\s+=>|(?<key>\w+):)\s+)?['"](?<value>[^'"]+)['"]/g,
     );
     let moduleValue: RegExpExecArray | null;
 
     while ((moduleValue = moduleValueRegex.exec(line)) !== null) {
-      const key = moduleValue.groups!.key;
+      const key = moduleValue.groups!.rocketKey ?? moduleValue.groups!.key;
       const value = moduleValue.groups!.value;
 
       if (key) {
